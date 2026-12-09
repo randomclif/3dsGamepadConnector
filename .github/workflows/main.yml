@@ -1,0 +1,27 @@
+name: Build IPA
+on: [workflow_dispatch]
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build App
+        run: |
+          PROJ=$(find . -maxdepth 2 -name "*.xcodeproj" | head -n 1)
+          SCHEME=$(xcodebuild -list -project "$PROJ" | awk '/Schemes:/,0' | sed -n '2p' | xargs)
+          echo "Building Project: $PROJ | Scheme: $SCHEME"
+          xcodebuild -project "$PROJ" \
+            -scheme "$SCHEME" \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
+          mkdir -p Payload
+          cp -r build/Build/Products/Release-iphoneos/*.app Payload/
+          zip -r 3dsGamepadConnector.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: 3dsGamepadConnector-ipa
+          path: 3dsGamepadConnector.ipa
